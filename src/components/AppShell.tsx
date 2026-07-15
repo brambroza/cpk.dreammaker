@@ -22,7 +22,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       setCollapsed((prev) => !prev);
     }
   }
-
+ 
   return (
     <AuthGate>
       <div className="min-h-screen bg-slate-50">

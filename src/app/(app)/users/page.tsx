@@ -32,6 +32,8 @@ export default function UsersPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const perPage = 10;
 
+  const [reloadKeys, setReloadKeys] = useState(0);
+
   useEffect(() => {
     setLoading(true);
     setError("");
@@ -49,11 +51,13 @@ export default function UsersPage() {
   const totalPages = useMemo(() => Math.ceil(total / perPage), [total]);
 
   function openCreate() {
+    setReloadKeys((prev) => prev + 1);
     setEditingId(null);
     setFormOpen(true);
   }
 
   function openEdit(id: string) {
+    setReloadKeys((prev) => prev + 1);
     setEditingId(id);
     setFormOpen(true);
   }
@@ -172,6 +176,7 @@ export default function UsersPage() {
         open={formOpen}
         title={editingId ? "แก้ไขผู้ใช้งาน" : "เพิ่มผู้ใช้งาน"}
         onClose={() => setFormOpen(false)}
+        key={reloadKeys}
       >
         <UserForm
           userId={editingId}

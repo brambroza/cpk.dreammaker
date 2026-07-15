@@ -28,6 +28,7 @@ export default function LoginPage() {
       }
       
       const data = await res.json();
+      console.log("data.token" ,data.token);
       saveAuth(data.token, data.user);
       router.replace("/dashboard");
     } catch (err) {

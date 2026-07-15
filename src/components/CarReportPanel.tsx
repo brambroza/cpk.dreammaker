@@ -13,7 +13,13 @@ type ReportRow = {
   swap_logs: string[];
 };
 
-export default function CarReportPanel({ carId }: { carId: string }) {
+export default function CarReportPanel({
+  carId,
+  onEditCheck,
+}: {
+  carId: string;
+  onEditCheck?: (checkId: string) => void;
+}) {
   const [rows, setRows] = useState<ReportRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -23,17 +29,30 @@ export default function CarReportPanel({ carId }: { carId: string }) {
   const lastUrlRef = useRef<string | null>(null);
 
   useEffect(() => {
-    setLoading(true);
-    setError("");
+    let active = true;
     apiFetch<{ items: ReportRow[] }>(`/api/cars/${carId}/checks/history`)
-      .then((data) => setRows(data.items || []))
-      .catch((err) => setError(err instanceof Error ? err.message : "Load report history failed"))
-      .finally(() => setLoading(false));
+      .then((data) => {
+        if (!active) return;
+        setRows(data.items || []);
+        setError("");
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(err instanceof Error ? err.message : "Load report history failed");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [carId]);
 
 
 
-
+  const onEdit = (row: ReportRow) => {
+    onEditCheck?.(row.id);
+  };
 
   async function openReport(row: ReportRow) {
 
@@ -88,7 +107,7 @@ export default function CarReportPanel({ carId }: { carId: string }) {
                   <th className="px-4 py-2 text-left font-semibold">วันที่เช็ค</th>
                   <th className="px-4 py-2 text-left font-semibold">เลขไมล์</th>
                   <th className="px-4 py-2 text-left font-semibold">ผู้บันทึก</th>
-                  <th className="px-4 py-2 text-left font-semibold">รายงาน</th>
+                  <th className="px-4 py-2 text-left font-semibold">Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -108,15 +127,28 @@ export default function CarReportPanel({ carId }: { carId: string }) {
                   rows.map((row) => (
                     <tr key={row.id} className="border-t border-blue-50">
                       <td className="px-4 py-2">{row.check_date}</td>
-                      <td className="px-4 py-2">{ formatThaiCurrency(row.distance ?? "0", {showSymbol: false, decimals: 0 } ) }  </td>
+                      <td className="px-4 py-2">{formatThaiCurrency(row.distance ?? "0", { showSymbol: false, decimals: 0 })}  </td>
                       <td className="px-4 py-2">{row.user_id}</td>
                       <td className="px-4 py-2">
-                        <button
-                          onClick={() => openReport(row)}
-                          className="rounded-lg bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-700"
-                        >
-                          PDF
-                        </button>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => openReport(row)}
+                            className="inline-flex h-8 items-center justify-center rounded-lg bg-blue-100 px-3 text-xs font-semibold text-blue-700 transition hover:bg-blue-200 active:scale-[0.99]"
+                          >
+                            PDF
+                          </button>
+
+                          {onEditCheck ? (
+                            <button
+                              type="button"
+                              onClick={() => onEdit(row)}
+                              className="inline-flex h-8 items-center justify-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 active:scale-[0.99]"
+                            >
+                              แก้ไข
+                            </button>
+                          ) : null}
+                        </div>
                       </td>
                     </tr>
                   ))
@@ -137,7 +169,7 @@ export default function CarReportPanel({ carId }: { carId: string }) {
               rows.map((row) => (
                 <div key={row.id} className="rounded-lg border border-blue-50 bg-slate-50 p-3">
                   <div className="text-xs font-semibold text-slate-600">
-                    {row.check_date} • { formatThaiCurrency(row.distance ?? "0", {showSymbol: false, decimals: 0 } ) } กม.
+                    {row.check_date} • {formatThaiCurrency(row.distance ?? "0", { showSymbol: false, decimals: 0 })} กม.
                   </div>
                   {row.swap_logs?.length ? (
                     <ul className="mt-2 space-y-1 text-xs text-slate-600">

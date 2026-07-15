@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
+import { AutoCompleteSelect } from "@/components/AutoComplete";
 
 type Option = { value: string; label: string };
 
@@ -87,6 +88,7 @@ export default function CompanyForm({
       }
       onSaved();
     } catch (err) {
+      console.log("err", err);
       setError(err instanceof Error ? err.message : "Save failed");
     } finally {
       setLoading(false);
@@ -94,7 +96,7 @@ export default function CompanyForm({
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4">
+    <form onSubmit={onSubmit} className="space-y-4" autoComplete="off">
       <div className="grid gap-4 md:grid-cols-2">
         <div>
           <label className="text-sm font-semibold text-slate-600">ชื่อบริษัท</label>
@@ -151,20 +153,13 @@ export default function CompanyForm({
           />
         </div>
         <div>
-          <label className="text-sm font-semibold text-slate-600">ผู้ดูแล (Sales)</label>
-          <select
-            name="company_user_salse_provider"
+          <AutoCompleteSelect
+            label="ผู้ดูแล (Sales)"
             value={form.company_user_salse_provider}
-            onChange={onChange}
-            className="mt-2 w-full rounded-xl border border-blue-100 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-4 focus:ring-blue-100"
-          >
-            <option value="">กรุณาเลือก...</option>
-            {options.providers.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
+            options={options.providers.map((opt) => ({ id: opt.value, label: opt.label }))}
+            placeholder="กรุณาเลือก..."
+            onChange={(id) => setForm((prev) => ({ ...prev, company_user_salse_provider: id }))}
+          />
         </div>
       </div>
 
@@ -202,6 +197,8 @@ export default function CompanyForm({
             onChange={onChange}
             className="mt-2 w-full rounded-xl border border-blue-100 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-4 focus:ring-blue-100"
             required={!companyId}
+            autoComplete="new-password"
+
           />
         </div>
       </div>

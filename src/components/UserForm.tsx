@@ -14,6 +14,7 @@ type UserFormData = {
   user_role: string;
   user_email: string;
   user_commission: string;
+  user_line_id: string;
 };
 
 type UserOptions = {
@@ -37,6 +38,7 @@ export default function UserForm({
     user_role: "",
     user_email: "",
     user_commission: "Active",
+    user_line_id: "",
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -70,6 +72,7 @@ export default function UserForm({
           user_role: form.user_role,
           user_email: form.user_email,
           user_commission: form.user_commission,
+          user_line_id: form.user_line_id,
         };
         if (form.user_password) payload.user_password = form.user_password;
         await apiFetch(`/api/users/${userId}`, {
@@ -194,6 +197,20 @@ export default function UserForm({
             <option value="Inactive">Inactive</option>
           </select>
         </div>
+      </div>
+
+      <div>
+        <label className="text-sm font-semibold text-slate-600">LINE User ID (สำหรับแจ้งเตือนเอกสาร)</label>
+        <input
+          name="user_line_id"
+          value={form.user_line_id}
+          onChange={onChange}
+          placeholder="เช่น Uxxxxxxxx… หรือ group ID"
+          className="mt-2 w-full rounded-xl border border-blue-100 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-4 focus:ring-blue-100"
+        />
+        <p className="mt-1.5 text-xs text-slate-400">
+          ใช้ส่งแจ้งเตือนวันหมดอายุ ภาษี/พรบ./ประกัน — ผู้ใช้ต้องแอด LINE OA เป็นเพื่อนก่อนจึงจะได้รับข้อความ
+        </p>
       </div>
 
       {error && (

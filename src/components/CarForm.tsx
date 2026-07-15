@@ -2,11 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
-
-
-type FormState = {
-  car_type: string;
-};
+import { AutoCompleteSelect } from "@/components/AutoComplete";
 
 const CAR_TYPES = [
   "2 เพลา 4 ล้อ",
@@ -29,6 +25,9 @@ export type CarFormData = {
   car_type: string;
   car_mile: string;
   car_registration_date: string;
+  car_tax_expiry: string;
+  car_act_expiry: string;
+  car_insurance_expiry: string;
   car_pic_profile1?: string;
   car_pic_profile2?: string;
   car_pic_profile3?: string;
@@ -59,6 +58,9 @@ export default function CarForm({
     car_type: "",
     car_mile: "",
     car_registration_date: "",
+    car_tax_expiry: "",
+    car_act_expiry: "",
+    car_insurance_expiry: "",
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -120,14 +122,22 @@ export default function CarForm({
       body.append("car_type", form.car_type);
       body.append("car_mile", form.car_mile);
       body.append("car_registration_date", form.car_registration_date);
+      body.append("car_tax_expiry", form.car_tax_expiry);
+      body.append("car_act_expiry", form.car_act_expiry);
+      body.append("car_insurance_expiry", form.car_insurance_expiry);
       if (files.car_pic_profile1) body.append("car_pic_profile1", files.car_pic_profile1);
       if (files.car_pic_profile2) body.append("car_pic_profile2", files.car_pic_profile2);
       if (files.car_pic_profile3) body.append("car_pic_profile3", files.car_pic_profile3);
 
+      console.log("FormData entries:" , JSON.stringify(body.entries , null ,2 ));
+
+
+      console.log("form", form);
+
       if (carId) {
         await apiFetch(`/api/cars/${carId}`, {
           method: "PUT",
-          body,
+          body
         });
       } else {
         await apiFetch(`/api/cars`, {
@@ -147,38 +157,22 @@ export default function CarForm({
     <form onSubmit={onSubmit} className="space-y-4">
       <div className="grid gap-4 md:grid-cols-2">
         <div>
-          <label className="text-sm font-semibold text-slate-600">บริษัท/สาขา</label>
-          <select
-            name="car_company"
+          <AutoCompleteSelect
+            label="บริษัท/สาขา"
             value={form.car_company}
-            onChange={onChange}
-            className="mt-2 w-full rounded-xl border border-blue-100 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-4 focus:ring-blue-100"
-            required
-          >
-            <option value="">กรุณาเลือก...</option>
-            {options.companies.map((opt, index) => (
-              <option key={`${opt.value}-${opt.label}-${index}`} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
+            options={options.companies.map((opt) => ({ id: opt.value, label: opt.label }))}
+            placeholder="กรุณาเลือก..."
+            onChange={(id) => setForm((prev) => ({ ...prev, car_company: id }))}
+          />
         </div>
         <div>
-          <label className="text-sm font-semibold text-slate-600">ยี่ห้อรถ</label>
-          <select
-            name="car_brand"
+          <AutoCompleteSelect
+            label="ยี่ห้อรถ"
             value={form.car_brand}
-            onChange={onChange}
-            className="mt-2 w-full rounded-xl border border-blue-100 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-4 focus:ring-blue-100"
-            required
-          >
-            <option value="">กรุณาเลือก...</option>
-            {options.brands.map((opt, index) => (
-              <option key={`${opt.value}-${opt.label}-${index}`} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
+            options={options.brands.map((opt) => ({ id: opt.value, label: opt.label }))}
+            placeholder="กรุณาเลือก..."
+            onChange={(id) => setForm((prev) => ({ ...prev, car_brand: id }))}
+          />
         </div>
       </div>
 
@@ -228,27 +222,40 @@ export default function CarForm({
         </div>
       </div>
 
+      <div className="rounded-2xl border border-amber-100 bg-amber-50/50 p-4">
+        <div>
+          <h3 className="text-sm font-semibold text-slate-700">วันหมดอายุเอกสารรถ</h3>
+          <p className="mt-1 text-xs text-slate-500">ใช้สำหรับแจ้งเตือนในแอปและการแจ้งเตือนต่ออายุ</p>
+        </div>
+        <div className="mt-4 grid gap-4 md:grid-cols-3">
+          {([
+            { name: "car_tax_expiry", label: "ภาษี" },
+            { name: "car_act_expiry", label: "พ.ร.บ." },
+            { name: "car_insurance_expiry", label: "ประกัน" },
+          ] as const).map((document) => (
+            <div key={document.name}>
+              <label className="text-sm font-semibold text-slate-600">วันหมดอายุ{document.label}</label>
+              <input
+                type="date"
+                name={document.name}
+                value={form[document.name]}
+                onChange={onChange}
+                className="mt-2 w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-4 focus:ring-amber-100"
+              />
+            </div>
+          ))}
+        </div>
+      </div>
+
       <div className="grid gap-4 md:grid-cols-3">
         <div>
-          <label className="text-sm font-semibold text-slate-600">ประเภทรถ</label>
-
-          <select
-            name="car_type"
+          <AutoCompleteSelect
+            label="ประเภทรถ"
             value={form.car_type}
-            onChange={onChange}
-            required
-            className="mt-2 w-full rounded-xl border border-blue-100 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-4 focus:ring-blue-100"
-          >
-            <option value="">กรุณาเลือก...</option>
-            {CAR_TYPES.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
-          </select>
-
-          {/* ถ้าอยากโชว์ค่าที่เลือก (debug) */}
-          {/* <p className="mt-2 text-xs text-slate-500">เลือก: {form.car_type || "-"}</p> */}
+            options={CAR_TYPES.map((t) => ({ id: t, label: t }))}
+            placeholder="กรุณาเลือก..."
+            onChange={(id) => setForm((prev) => ({ ...prev, car_type: id }))}
+          />
         </div>
         <div>
           <label className="text-sm font-semibold text-slate-600">เลขไมล์</label>
@@ -290,9 +297,8 @@ export default function CarForm({
                 }}
                 onDragLeave={() => setDragOver(null)}
                 onDrop={(e) => handleDrop(item.key, e)}
-                className={`mt-2 flex h-36 w-full cursor-pointer items-center justify-center rounded-2xl border border-dashed ${
-                  dragOver === item.key ? "border-blue-500 bg-blue-50" : "border-blue-200 bg-slate-50"
-                } transition`}
+                className={`mt-2 flex h-36 w-full cursor-pointer items-center justify-center rounded-2xl border border-dashed ${dragOver === item.key ? "border-blue-500 bg-blue-50" : "border-blue-200 bg-slate-50"
+                  } transition`}
                 onClick={() => document.getElementById(item.key)?.click()}
               >
                 {preview ? (

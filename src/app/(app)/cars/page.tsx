@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { apiFetch } from "@/lib/api";
 import Pagination from "@/components/Pagination";
 import Drawer from "@/components/Drawer";
 import CarForm from "@/components/CarForm";
 import CarCheckFull from "@/components/CarCheckFull";
 import CarReportPanel from "@/components/CarReportPanel";
+import CarDocumentsPanel from "@/components/CarDocumentsPanel";
+import { useStoredUser } from "@/lib/useStoredUser";
 
 type CarRow = {
   id: string;
@@ -14,6 +16,9 @@ type CarRow = {
   registration: string;
   brand: string;
   driver: string;
+  last_check_date?: string;
+  last_check_distance?: string;
+  last_check_round?: number;
 };
 
 type PagedResponse<T> = {
@@ -24,6 +29,9 @@ type PagedResponse<T> = {
 };
 
 export default function CarsPage() {
+  const user = useStoredUser();
+  const role = user?.user_role || "";
+  const canManageCars = ["R0001", "R0002", "R0003"].includes(role);
   const [rows, setRows] = useState<CarRow[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -37,13 +45,17 @@ export default function CarsPage() {
 
   const [checkDrawerOpen, setCheckDrawerOpen] = useState(false);
   const [checkingCar, setCheckingCar] = useState<CarRow | null>(null);
+  const [editingCheckLogId, setEditingCheckLogId] = useState<string | null>(null);
   const [reportDrawerOpen, setReportDrawerOpen] = useState(false);
   const [reportCar, setReportCar] = useState<CarRow | null>(null);
+
+  const [docDrawerOpen, setDocDrawerOpen] = useState(false);
+  const [docCar, setDocCar] = useState<CarRow | null>(null);
 
   const perPage = 10;
   const [reloadKeys, setReloadKeys] = useState(0);
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
@@ -59,7 +71,7 @@ export default function CarsPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [page, search]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -71,7 +83,7 @@ export default function CarsPage() {
 
   useEffect(() => {
     load();
-  }, [page, search]);
+  }, [load]);
 
   const totalPages = useMemo(() => Math.ceil(total / perPage), [total]);
 
@@ -90,6 +102,7 @@ export default function CarsPage() {
   function openCheck(row: CarRow) {
     setReloadKeys((prev) => prev + 1);
     setCheckingCar(row);
+    setEditingCheckLogId(null);
     setCheckDrawerOpen(true);
   }
 
@@ -99,6 +112,21 @@ export default function CarsPage() {
     setReportDrawerOpen(true);
   }
 
+  function openDocuments(row: CarRow) {
+    setReloadKeys((prev) => prev + 1);
+    setDocCar(row);
+    setDocDrawerOpen(true);
+  }
+
+  function openCheckEditFromReport(checkId: string) {
+    if (!reportCar) return;
+    setReloadKeys((prev) => prev + 1);
+    setEditingCheckLogId(checkId);
+    setCheckingCar(reportCar);
+    setReportDrawerOpen(false);
+    setCheckDrawerOpen(true);
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -106,12 +134,14 @@ export default function CarsPage() {
           <h1 className="text-2xl font-semibold text-slate-900">ข้อมูลรถ</h1>
           <p className="text-sm text-slate-500">จัดการข้อมูลรถทั้งหมด</p>
         </div>
-        <button
-          onClick={openCreate}
-          className="rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-blue-200"
-        >
-          เพิ่มรายการรถ
-        </button>
+        {canManageCars ? (
+          <button
+            onClick={openCreate}
+            className="rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-blue-200"
+          >
+            เพิ่มรายการรถ
+          </button>
+        ) : null}
       </div>
 
       <div className="rounded-2xl border border-blue-100 bg-white shadow-sm">
@@ -140,19 +170,21 @@ export default function CarsPage() {
                 <th className="px-5 py-3 text-left font-semibold">ทะเบียนรถ</th>
                 <th className="px-5 py-3 text-left font-semibold">ยี่ห้อ</th>
                 <th className="px-5 py-3 text-left font-semibold">ผขร.</th>
+                <th className="px-5 py-3 text-left font-semibold">ครั้งล่าสุด</th>
+                <th className="px-5 py-3 text-left font-semibold">เช็คล่าสุด</th>
                 <th className="px-5 py-3 text-left font-semibold">Actions</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="px-5 py-6 text-center text-slate-500">
+                  <td colSpan={8} className="px-5 py-6 text-center text-slate-500">
                     Loading...
                   </td>
                 </tr>
               ) : rows.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-5 py-6 text-center text-slate-500">
+                  <td colSpan={8} className="px-5 py-6 text-center text-slate-500">
                     ไม่พบข้อมูล
                   </td>
                 </tr>
@@ -164,6 +196,9 @@ export default function CarsPage() {
                     <td className="px-5 py-3">{row.registration}</td>
                     <td className="px-5 py-3">{row.brand}</td>
                     <td className="px-5 py-3">{row.driver}</td>
+                    <td className="px-5 py-3">{row.last_check_round ? `ครั้งที่ ${row.last_check_round}` : "-"}</td>
+                    <td className="px-5 py-3">{row.last_check_date || "-"}</td>
+
                     <td className="px-5 py-3">
                       <div className="flex gap-2">
                         <button
@@ -178,12 +213,22 @@ export default function CarsPage() {
                         >
                           รายงาน
                         </button>
-                        <button
-                          onClick={() => openEdit(row.id)}
-                          className="rounded-lg bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600"
-                        >
-                          ดู/แก้ไข
-                        </button>
+                        {canManageCars ? (
+                          <>
+                            <button
+                              onClick={() => openDocuments(row)}
+                              className="rounded-lg bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-700"
+                            >
+                              เอกสาร
+                            </button>
+                            <button
+                              onClick={() => openEdit(row.id)}
+                              className="rounded-lg bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600"
+                            >
+                              ดู/แก้ไข
+                            </button>
+                          </>
+                        ) : null}
                       </div>
                     </td>
                   </tr>
@@ -218,11 +263,13 @@ export default function CarsPage() {
       <Drawer
         open={checkDrawerOpen}
      
-        title={checkingCar ? `เช็คสภาพรถ: ${checkingCar.registration}` : "เช็คสภาพรถ"}
+        title={checkingCar ? `เช็คสภาพรถทะเบียน: ${checkingCar.registration}` : "เช็คสภาพรถทะเบียน"}
         onClose={() => setCheckDrawerOpen(false)}
         
       >
-        {checkingCar && <CarCheckFull     key={reloadKeys} carId={checkingCar.id} />}
+        {checkingCar && (
+          <CarCheckFull key={reloadKeys} carId={checkingCar.id} editCheckId={editingCheckLogId}  onClose={() => setCheckDrawerOpen(false)} />
+        )}
       </Drawer>
 
       <Drawer
@@ -230,7 +277,21 @@ export default function CarsPage() {
         title={reportCar ? `รายงานรถ: ${reportCar.registration}` : "รายงานรถ"}
         onClose={() => setReportDrawerOpen(false)}
       >
-        {reportCar && <CarReportPanel key={reloadKeys} carId={reportCar.id} />}
+        {reportCar && (
+          <CarReportPanel
+            key={reloadKeys}
+            carId={reportCar.id}
+            onEditCheck={canManageCars ? openCheckEditFromReport : undefined}
+          />
+        )}
+      </Drawer>
+
+      <Drawer
+        open={docDrawerOpen}
+        title={docCar ? `เอกสารรถ: ${docCar.registration}` : "เอกสารรถ"}
+        onClose={() => setDocDrawerOpen(false)}
+      >
+        {docCar && <CarDocumentsPanel key={reloadKeys} carId={docCar.id} />}
       </Drawer>
     </div>
   );

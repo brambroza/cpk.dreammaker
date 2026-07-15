@@ -48,8 +48,20 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}) {
   }
 
   if (!res.ok) {
-    const err = await res.json().catch(() => ({ message: "Request failed" }));
-    throw new Error(err.message || "Request failed");
+    let message = "Request failed";
+    try {
+      const err = await res.json();
+      message = err.message || message;
+      if (err.detail) message = `${message}: ${err.detail}`;
+    } catch {
+      try {
+        const text = await res.text();
+        if (text) message = `${message}: ${text}`;
+      } catch {
+        // ignore
+      }
+    }
+    throw new Error(`HTTP ${res.status} ${message}`);
   }
 
   if (method === "DELETE" || res.status === 204) {

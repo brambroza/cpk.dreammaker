@@ -29,6 +29,7 @@ export default function CompanyPage() {
   const [error, setError] = useState("");
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [reloadKeys, setReloadKeys] = useState(0);
   const perPage = 10;
 
   useEffect(() => {
@@ -48,6 +49,7 @@ export default function CompanyPage() {
   const totalPages = useMemo(() => Math.ceil(total / perPage), [total]);
 
   function openCreate() {
+    setReloadKeys((prev) => prev + 1);
     setEditingId(null);
     setFormOpen(true);
   }
@@ -139,7 +141,11 @@ export default function CompanyPage() {
                     <td className="px-5 py-3">
                       <div className="flex gap-2">
                         <button
-                          onClick={() => openEdit(row.id)}
+                          onClick={() => {
+                            setReloadKeys((prev) => prev + 1);
+
+                            openEdit(row.id);
+                          }}
                           className="rounded-lg bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600"
                         >
                           ดู/แก้ไข
@@ -170,6 +176,7 @@ export default function CompanyPage() {
       >
         <CompanyForm
           companyId={editingId}
+          key={reloadKeys}
           onSaved={() => {
             setFormOpen(false);
             const reload = async () => {

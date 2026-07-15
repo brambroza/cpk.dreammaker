@@ -127,35 +127,37 @@ export default function StockPage() {
             <thead className="bg-blue-50 text-slate-600">
               <tr>
                 <th className="px-5 py-3 text-left font-semibold">No.</th>
-                <th className="px-5 py-3 text-left font-semibold">รหัสยาง</th>
                 <th className="px-5 py-3 text-left font-semibold">ยี่ห้อ</th>
-                <th className="px-5 py-3 text-left font-semibold">ขนาด</th>
-                <th className="px-5 py-3 text-left font-semibold">รุ่น</th>
-                <th className="px-5 py-3 text-left font-semibold">คงเหลือ</th>
+                <th className="px-5 py-3 text-left font-semibold">รุ่น/ขนาด</th>
+                <th className="px-5 py-3 text-left font-semibold">ลายยาง</th>
+                <th className="px-5 py-3 text-left font-semibold">บริษัท</th>
+                <th className="px-5 py-3 text-left font-semibold">คงเหลือ(เส้น)</th>
                 <th className="px-5 py-3 text-left font-semibold">Actions</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="px-5 py-6 text-center text-slate-500">
+                  <td colSpan={8} className="px-5 py-6 text-center text-slate-500">
                     Loading...
                   </td>
                 </tr>
               ) : rows.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-5 py-6 text-center text-slate-500">
+                  <td colSpan={8} className="px-5 py-6 text-center text-slate-500">
                     ไม่พบข้อมูล
                   </td>
                 </tr>
               ) : (
                 rows.map((row, idx) => (
-                  <tr key={row.id} className="border-t border-blue-50">
+                  <tr key={`${row.id}-${row.company || "na"}-${idx}`} className="border-t border-blue-50">
                     <td className="px-5 py-3">{(page - 1) * perPage + idx + 1}</td>
-                    <td className="px-5 py-3">{row.identity || row.id}</td>
+
                     <td className="px-5 py-3">{row.brand}</td>
                     <td className="px-5 py-3">{row.size}</td>
-                    <td className="px-5 py-3">{row.generation}</td>
+                    <td className="px-5 py-3">{row.identity || row.id}</td>
+                    {/* <td className="px-5 py-3">{row.generation}</td> */}
+                    <td className="px-5 py-3">{row.company || "-"}</td>
                     <td className="px-5 py-3">{row.amount}</td>
                     <td className="px-5 py-3">
                       <div className="flex gap-2">
@@ -196,6 +198,7 @@ export default function StockPage() {
                 </h3>
                 <p className="text-xs text-slate-500">
                   {dialog.target?.identity || dialog.target?.id} • {dialog.target?.brand} • {dialog.target?.size}
+                  {dialog.target?.company ? ` • ${dialog.target.company}` : ""}
                 </p>
               </div>
               <button

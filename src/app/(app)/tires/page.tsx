@@ -44,6 +44,8 @@ export default function TiresPage() {
       const data = await apiFetch<PagedResponse<TireRow>>(
         `/api/tires?page=${page}&per_page=${perPage}&search=${encodeURIComponent(search)}`
       );
+
+      console.log("data" ,data);
       setRows(data.items);
       setTotal(data.total);
     } catch (err) {

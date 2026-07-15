@@ -3,19 +3,74 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
+import { useMemo } from "react";
+import { useStoredUser } from "@/lib/useStoredUser";
 
-const navItems = [
-  { label: "ภาพรวม", href: "/dashboard", icon: "📊" },
-  { label: "ข้อมูลรถ", href: "/car", icon: "🚚" },
-  { label: "ยาง", href: "/tires", icon: "🛞" },
-  { label: "คลังสินค้า", href: "/stock", icon: "📦" },
-  { label: "ยี่ห้อยาง", href: "/brand-tires", icon: "🏷️" },
-  { label: "ยี่ห้อรถ", href: "/brand-cars", icon: "🚗" },
-  { label: "ขนาดยาง", href: "/tire-sizes", icon: "📏" },
-  { label: "ผู้ใช้งาน", href: "/users", icon: "👥" },
-  { label: "ข้อมูลบริษัท", href: "/company", icon: "🏢" },
-  { label: "โปรไฟล์", href: "/myprofile", icon: "🙍" },
-  { label: "เปลี่ยนรหัสผ่าน", href: "/change-password", icon: "🔐" },
+type NavItem = {
+  label: string;
+  href: string;
+  icon: string;
+  roles?: readonly string[];
+};
+
+type NavSection = {
+  label: string;
+  roles?: readonly string[];
+  items: NavItem[];
+};
+
+const ALL_ROLES = ["R0001", "R0002", "R0003", "R0004"];
+const ADMIN_ROLES = ["R0001", "R0003"];
+const SALES_ROLES = ["R0001", "R0002"];
+const REPAIR_APPROVAL_ROLES = ["R0001", "R0002", "R0003"];
+
+const navSections: NavSection[] = [
+  {
+    label: "overview",
+    items: [{ label: "Dashboard", href: "/dashboard", icon: "📊", roles: ALL_ROLES }],
+  },
+  {
+    label: "จัดการผู้ใช้งาน",
+    roles: ADMIN_ROLES,
+    items: [{ label: "ข้อมูลผู้ใช้งาน", href: "/users", icon: "👥" }],
+  },
+  {
+    label: "จัดการบริษัท",
+    items: [
+      { label: "ข้อมูลบริษัท", href: "/company", icon: "🏢", roles: SALES_ROLES },
+      { label: "ข้อมูลรถ", href: "/car", icon: "🚚", roles: ALL_ROLES },
+      { label: "ติดตามการเช็ครถ", href: "/car-check-tracking", icon: "📋", roles: ALL_ROLES },
+      { label: "ติดตามงานของเซล", href: "/sales-tracking", icon: "📈", roles: SALES_ROLES },
+      { label: "บันทึกการซ่อม", href: "/vehicle-maintenance", icon: "🔧", roles: REPAIR_APPROVAL_ROLES },
+      { label: "อนุมัติงานซ่อม", href: "/repair-approvals", icon: "✅", roles: REPAIR_APPROVAL_ROLES },
+    ],
+  },
+  {
+    label: "Data",
+    roles: ["R0001"],
+    items: [{ label: "ข้อมูลยาง", href: "/tires", icon: "🛞" }],
+  },
+  {
+    label: "การจัดการ",
+    roles: ["R0001"],
+    items: [
+      { label: "แบรนด์ยาง", href: "/brand-tires", icon: "🏷️" },
+      { label: "แบรนด์รถ", href: "/brand-cars", icon: "🚗" },
+      { label: "ตั้งขนาดยาง", href: "/tire-sizes", icon: "📏" },
+    ],
+  },
+  {
+    label: "คลังสินค้า",
+    roles: ["R0001"],
+    items: [{ label: "ข้อมูลคลังสินค้า", href: "/stock", icon: "📦" }],
+  },
+  {
+    label: "Account",
+    items: [
+      { label: "My Profile", href: "/myprofile", icon: "🙍", roles: ALL_ROLES },
+      { label: "Change Password", href: "/change-password", icon: "🔐", roles: ALL_ROLES },
+    ],
+  },
 ];
 
 export default function Sidebar({
@@ -28,6 +83,19 @@ export default function Sidebar({
   onClose: () => void;
 }) {
   const pathname = usePathname();
+  const user = useStoredUser();
+  const role = user?.user_role || "";
+
+  const visibleSections = useMemo(() => {
+    const canShow = (roles?: readonly string[]) => !roles || roles.includes(role);
+    return navSections
+      .filter((section) => canShow(section.roles))
+      .map((section) => ({
+        ...section,
+        items: section.items.filter((item) => canShow(item.roles)),
+      }))
+      .filter((section) => section.items.length > 0);
+  }, [role]);
 
   return (
     <>
@@ -59,26 +127,37 @@ export default function Sidebar({
             ปิด
           </button>
         </div>
-        <nav className="px-4 pb-6 space-y-1 overflow-y-auto">
-          <p className={clsx("px-3 pb-2 text-xs uppercase tracking-wider text-white/60", collapsed && "hidden")}>
-            เมนูหลัก
-          </p>
-          {navItems.map((item) => {
-            const active = pathname === item.href;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
+        <nav className="px-4 pb-6 space-y-5 overflow-y-auto">
+          {visibleSections.map((section) => (
+            <div key={section.label}>
+              <p
                 className={clsx(
-                  "flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition touch-manipulation",
-                  active ? "bg-white/20" : "hover:bg-white/10"
+                  "px-3 pb-2 text-xs uppercase tracking-wider text-white/60",
+                  collapsed && "hidden"
                 )}
               >
-                <span className="text-lg">{item.icon}</span>
-                {!collapsed && <span>{item.label}</span>}
-              </Link>
-            );
-          })}
+                {section.label}
+              </p>
+              <div className="space-y-1">
+                {section.items.map((item) => {
+                  const active = pathname === item.href;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className={clsx(
+                        "flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition touch-manipulation",
+                        active ? "bg-white/20" : "hover:bg-white/10"
+                      )}
+                    >
+                      <span className="text-lg">{item.icon}</span>
+                      {!collapsed && <span>{item.label}</span>}
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </nav>
       </aside>
     </>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { apiBase, apiFetch } from "@/lib/api";
+import { AutoCompleteSelect } from "@/components/AutoComplete";
 
 type Option = { value: string; label: string };
 
@@ -18,7 +19,7 @@ type TireFormData = {
   tire_dive: string;
   tire_price: string;
   tire_generation: string;
-  tire_company_id: string;
+  tire_company_id?: string;
   tire_pric1?: string;
   tire_pric2?: string;
   tire_pric3?: string;
@@ -149,58 +150,35 @@ export default function TireForm({
   return (
     <form onSubmit={onSubmit} className="space-y-4">
       <div className="grid gap-4 md:grid-cols-2">
-        <div>
-          <label className="text-sm font-semibold text-slate-600">บริษัท</label>
-          <select
-            name="tire_company_id"
+        {/* <div>
+          <AutoCompleteSelect
+            label="บริษัท"
             value={form.tire_company_id}
-            onChange={onChange}
-            className="mt-2 w-full rounded-xl border border-blue-100 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-4 focus:ring-blue-100"
-          >
-            <option value="">ไม่ระบุ</option>
-            {options.companies.map((opt, index) => (
-              <option key={`${opt.value}-${index}`} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-        </div>
+            options={options.companies.map((opt) => ({ id: opt.value, label: opt.label }))}
+            placeholder="ไม่ระบุ"
+            onChange={(id) => setForm((prev) => ({ ...prev, tire_company_id: id }))}
+          />
+        </div> */}
         <div>
-          <label className="text-sm font-semibold text-slate-600">ยี่ห้อยาง</label>
-          <select
-            name="tire_brand"
+          <AutoCompleteSelect
+            label="ยี่ห้อยาง"
             value={form.tire_brand}
-            onChange={onChange}
-            className="mt-2 w-full rounded-xl border border-blue-100 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-4 focus:ring-blue-100"
-            required
-          >
-            <option value="">กรุณาเลือก...</option>
-            {options.brands.map((opt, index) => (
-              <option key={`${opt.value}-${index}`} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
+            options={options.brands.map((opt) => ({ id: opt.value, label: opt.label }))}
+            placeholder="กรุณาเลือก..."
+            onChange={(id) => setForm((prev) => ({ ...prev, tire_brand: id }))}
+          />
         </div>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
         <div>
-          <label className="text-sm font-semibold text-slate-600">ขนาดยาง</label>
-          <select
-            name="tire_size"
+          <AutoCompleteSelect
+            label="ขนาดยาง"
             value={form.tire_size}
-            onChange={onChange}
-            className="mt-2 w-full rounded-xl border border-blue-100 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-4 focus:ring-blue-100"
-            required
-          >
-            <option value="">กรุณาเลือก...</option>
-            {options.sizes.map((opt, index) => (
-              <option key={`${opt.value}-${index}`} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
+            options={options.sizes.map((opt) => ({ id: opt.value, label: opt.label }))}
+            placeholder="กรุณาเลือก..."
+            onChange={(id) => setForm((prev) => ({ ...prev, tire_size: id }))}
+          />
         </div>
         <div>
           <label className="text-sm font-semibold text-slate-600">รหัสยาง</label>

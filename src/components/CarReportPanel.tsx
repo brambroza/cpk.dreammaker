@@ -38,7 +38,7 @@ export default function CarReportPanel({
       })
       .catch((err) => {
         if (!active) return;
-        setError(err instanceof Error ? err.message : "Load report history failed");
+      setError(err instanceof Error ? err.message : "Load report history failed");
       })
       .finally(() => {
         if (active) setLoading(false);

@@ -22,6 +22,32 @@ type CompanyOptions = {
   providers: Option[];
 };
 
+const EMPTY_COMPANY_FORM: CompanyFormData = {
+  company_name: "",
+  company_number: "",
+  company_phone_number: "",
+  company_email: "",
+  company_website: "",
+  customer_address: "",
+  company_user_salse_provider: "",
+  company_username: "",
+  company_password: "",
+};
+
+function normalizeCompanyForm(data: Partial<CompanyFormData>): CompanyFormData {
+  return {
+    company_name: String(data.company_name ?? ""),
+    company_number: String(data.company_number ?? ""),
+    company_phone_number: String(data.company_phone_number ?? ""),
+    company_email: String(data.company_email ?? ""),
+    company_website: String(data.company_website ?? ""),
+    customer_address: String(data.customer_address ?? ""),
+    company_user_salse_provider: String(data.company_user_salse_provider ?? ""),
+    company_username: String(data.company_username ?? ""),
+    company_password: "",
+  };
+}
+
 export default function CompanyForm({
   companyId,
   onSaved,
@@ -30,29 +56,44 @@ export default function CompanyForm({
   onSaved: () => void;
 }) {
   const [options, setOptions] = useState<CompanyOptions>({ providers: [] });
-  const [form, setForm] = useState<CompanyFormData>({
-    company_name: "",
-    company_number: "",
-    company_phone_number: "",
-    company_email: "",
-    company_website: "",
-    customer_address: "",
-    company_user_salse_provider: "",
-    company_username: "",
-    company_password: "",
-  });
+  const [form, setForm] = useState<CompanyFormData>(EMPTY_COMPANY_FORM);
+  const [detailStatus, setDetailStatus] = useState<"loading" | "ready" | "error">(
+    companyId ? "loading" : "ready"
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    apiFetch<CompanyOptions>("/api/companies/options").then((data) => setOptions(data));
+    let active = true;
+    apiFetch<CompanyOptions>("/api/companies/options")
+      .then((data) => {
+        if (active) setOptions({ providers: data.providers || [] });
+      })
+      .catch((err) => {
+        if (active) setError(err instanceof Error ? err.message : "โหลดรายชื่อผู้ดูแลไม่สำเร็จ");
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
     if (!companyId) return;
-    apiFetch<CompanyFormData>(`/api/companies/${companyId}`).then((data) => {
-      setForm((prev) => ({ ...prev, ...data, company_password: "" }));
-    });
+    let active = true;
+    apiFetch<CompanyFormData>(`/api/companies/${encodeURIComponent(companyId)}`)
+      .then((data) => {
+        if (!active) return;
+        setForm(normalizeCompanyForm(data));
+        setDetailStatus("ready");
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(err instanceof Error ? err.message : "โหลดข้อมูลบริษัทเดิมไม่สำเร็จ");
+        setDetailStatus("error");
+      });
+    return () => {
+      active = false;
+    };
   }, [companyId]);
 
   function onChange(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) {
@@ -88,11 +129,28 @@ export default function CompanyForm({
       }
       onSaved();
     } catch (err) {
-      console.log("err", err);
       setError(err instanceof Error ? err.message : "Save failed");
     } finally {
       setLoading(false);
     }
+  }
+
+  if (detailStatus === "loading") {
+    return (
+      <div className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-8 text-center text-sm font-medium text-blue-700">
+        กำลังโหลดข้อมูลบริษัทเดิม...
+      </div>
+    );
+  }
+
+  if (detailStatus === "error") {
+    return (
+      <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-4 text-sm text-red-700">
+        <p className="font-semibold">ไม่สามารถโหลดข้อมูลบริษัทเดิมได้</p>
+        <p className="mt-1">{error}</p>
+        <p className="mt-2 text-xs">กรุณาปิดหน้าต่างแล้วลองเปิดรายการนี้อีกครั้ง</p>
+      </div>
+    );
   }
 
   return (

@@ -33,17 +33,24 @@ export default function CompanyPage() {
   const perPage = 10;
 
   useEffect(() => {
-    setLoading(true);
-    setError("");
+    let active = true;
     apiFetch<PagedResponse<CompanyRow>>(
       `/api/companies?page=${page}&per_page=${perPage}&search=${encodeURIComponent(search)}`
     )
       .then((data) => {
+        if (!active) return;
         setRows(data.items);
         setTotal(data.total);
       })
-      .catch((err) => setError(err instanceof Error ? err.message : "Load companies failed"))
-      .finally(() => setLoading(false));
+      .catch((err) => {
+        if (active) setError(err instanceof Error ? err.message : "Load companies failed");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [page, search]);
 
   const totalPages = useMemo(() => Math.ceil(total / perPage), [total]);
@@ -94,7 +101,12 @@ export default function CompanyPage() {
           <h2 className="text-sm font-semibold text-slate-700">รายการบริษัท</h2>
           <input
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setLoading(true);
+              setError("");
+              setPage(1);
+              setSearch(e.target.value);
+            }}
             placeholder="ค้นหา..."
             className="w-full max-w-xs rounded-xl border border-blue-100 bg-slate-50 px-3 py-2 text-sm focus:outline-none focus:ring-4 focus:ring-blue-100"
           />
@@ -165,7 +177,15 @@ export default function CompanyPage() {
           </table>
         </div>
         <div className="border-t border-blue-50 px-5 py-4">
-          <Pagination current={page} totalPages={totalPages} onChange={setPage} />
+          <Pagination
+            current={page}
+            totalPages={totalPages}
+            onChange={(nextPage) => {
+              setLoading(true);
+              setError("");
+              setPage(nextPage);
+            }}
+          />
         </div>
       </div>
 

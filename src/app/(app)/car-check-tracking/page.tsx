@@ -55,7 +55,7 @@ export default function CarCheckTrackingPage() {
       const data = await apiFetch<TrackingResponse>(`/api/car-check-tracking?${params.toString()}`);
       setItems(data.items || []);
       setTotal(data.total || 0);
-    } catch (err) {
+    } catch (err) { 
       setError(err instanceof Error ? err.message : "ไม่สามารถโหลดรายงานได้");
     } finally {
       setLoading(false);
@@ -89,7 +89,7 @@ export default function CarCheckTrackingPage() {
         </div>
         <div className="grid gap-4 p-5 sm:p-6 lg:grid-cols-[minmax(240px,1fr)_180px_180px_auto] lg:items-end">
           <AutoCompleteSelect label="บริษัท / สาขา" value={company} options={companyOptions} placeholder="ทุกบริษัท" onChange={(value) => { setCompany(value); setPage(1); }} />
-          <label className="block text-sm font-semibold text-slate-600">วันที่ตรวจล่าสุด ตั้งแต่<input value={startDate} onChange={(event) => { setStartDate(event.target.value); setPage(1); }} type="date" className="mt-2 h-11 w-full rounded-xl border border-blue-100 bg-white px-3 text-sm font-normal text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100" /></label>
+          <label className="block text-sm font-semibold text-slate-600">วันที่ตรวจ ตั้งแต่<input value={startDate} onChange={(event) => { setStartDate(event.target.value); setPage(1); }} type="date" className="mt-2 h-11 w-full rounded-xl border border-blue-100 bg-white px-3 text-sm font-normal text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100" /></label>
           <label className="block text-sm font-semibold text-slate-600">ถึงวันที่<input value={endDate} onChange={(event) => { setEndDate(event.target.value); setPage(1); }} type="date" className="mt-2 h-11 w-full rounded-xl border border-blue-100 bg-white px-3 text-sm font-normal text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100" /></label>
           {isFiltered ? <button onClick={clearFilters} className="h-11 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-600 transition hover:bg-slate-50">ล้างตัวกรอง</button> : <div className="hidden lg:block" />}
         </div>

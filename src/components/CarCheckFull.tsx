@@ -260,7 +260,7 @@ export default function CarCheckFull({
       setTires(emptyTires(pos));
       setActiveIndex(0);
 
-
+ 
 
 
 

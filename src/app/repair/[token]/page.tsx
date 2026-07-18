@@ -15,6 +15,7 @@ function AttachmentDropzone({ file, onChange }: { file: File | null; onChange: (
 
   function selectFile(event: ChangeEvent<HTMLInputElement>) {
     onChange(event.target.files?.[0] || null);
+    event.target.value = "";
   }
 
   function dropFile(event: DragEvent<HTMLLabelElement>) {
@@ -37,6 +38,19 @@ function AttachmentDropzone({ file, onChange }: { file: File | null; onChange: (
         <span className="mt-2 text-sm font-semibold text-slate-700">ลากไฟล์มาวางที่นี่ หรือคลิกเพื่อเลือกไฟล์</span>
         <span className="mt-1 text-xs text-slate-500">รองรับ PDF, รูปภาพ และ Word</span>
       </label>
+
+      <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm font-semibold text-sky-700 transition hover:border-sky-300 hover:bg-sky-100 active:scale-[0.99]">
+        <input
+          type="file"
+          accept="image/*"
+          capture="environment"
+          onChange={selectFile}
+          className="sr-only"
+        />
+        <span aria-hidden="true" className="text-lg">📷</span>
+        <span>ถ่ายรูปด้วยกล้อง</span>
+      </label>
+      <p className="text-center text-xs text-slate-400">บนมือถือ ระบบจะเปิดกล้องหลังเพื่อถ่ายรูปเอกสารหรือจุดที่ต้องซ่อม</p>
 
       {file ? (
         <div className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3">

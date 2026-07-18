@@ -44,6 +44,15 @@ type AppNotification = RepairNotification | DocumentNotification;
 
 const EMPTY_REPAIR_NOTIFICATIONS: RepairNotificationsResponse = { items: [], unread_count: 0 };
 const EMPTY_DOCUMENT_NOTIFICATIONS: DocumentNotificationsResponse = { items: [], unread_count: 0 };
+const BANGKOK_DATE_TIME_FORMATTER = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Bangkok",
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
 
 function documentDueText(daysRemaining: number) {
   if (daysRemaining < 0) return `หมดอายุแล้ว ${Math.abs(daysRemaining)} วัน`;
@@ -54,6 +63,19 @@ function documentDueText(daysRemaining: number) {
 function formatExpiryDate(value: string) {
   const [year, month, day] = value.split("-");
   return year && month && day ? `${day}/${month}/${year}` : value;
+}
+
+function formatBangkokDateTime(value: string) {
+  const normalizedValue = value.trim().replace(" ", "T");
+  const hasTimeZone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(normalizedValue);
+  const date = new Date(hasTimeZone ? normalizedValue : `${normalizedValue}Z`);
+
+  if (Number.isNaN(date.getTime())) return value;
+
+  const parts = Object.fromEntries(
+    BANGKOK_DATE_TIME_FORMATTER.formatToParts(date).map(({ type, value: partValue }) => [type, partValue])
+  );
+  return `${parts.day}/${parts.month}/${parts.year} ${parts.hour}:${parts.minute} น.`;
 }
 
 function NotificationItem({
@@ -92,7 +114,11 @@ function NotificationItem({
               <p className="truncate text-sm font-semibold text-slate-800">แจ้งซ่อมใหม่ · {notification.registration}</p>
               <p className="mt-0.5 truncate text-xs text-slate-500">{notification.company} · {notification.repair_type}</p>
               <p className="mt-1 line-clamp-2 text-xs text-slate-600">{notification.description}</p>
-              {notification.created_at ? <p className="mt-1.5 text-[11px] text-slate-400">{notification.created_at}</p> : null}
+              {notification.created_at ? (
+                <p className="mt-1.5 text-[11px] text-slate-400">
+                  {formatBangkokDateTime(notification.created_at)}
+                </p>
+              ) : null}
             </>
           )}
         </div>

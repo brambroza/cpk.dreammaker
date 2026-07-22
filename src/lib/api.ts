@@ -31,6 +31,12 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}) {
   if (hasBody && !headers.has("Content-Type") && !isFormData) {
     headers.set("Content-Type", "application/json");
   }
+  // ngrok free tunnels otherwise intercept browser GET requests with an HTML warning page.
+  // ส่งเฉพาะเมื่อ base URL เป็น ngrok จริง — ไม่งั้น header นี้จะทำให้ CORS preflight พัง
+  // บน backend ที่ allow_headers ไม่มี ngrok-skip-browser-warning (เช่น PythonAnywhere prod)
+  if (/\bngrok\b/i.test(apiBase)) {
+    headers.set("ngrok-skip-browser-warning", "true");
+  }
   if (token) headers.set("Authorization", `Bearer ${token}`);
 
 

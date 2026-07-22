@@ -10,18 +10,23 @@ function formatFileSize(bytes: number) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function AttachmentDropzone({ file, onChange }: { file: File | null; onChange: (file: File | null) => void }) {
+function AttachmentDropzone({ files, onChange }: { files: File[]; onChange: (files: File[]) => void }) {
   const [dragging, setDragging] = useState(false);
 
-  function selectFile(event: ChangeEvent<HTMLInputElement>) {
-    onChange(event.target.files?.[0] || null);
+  function addFiles(selectedFiles: FileList | null) {
+    if (!selectedFiles?.length) return;
+    onChange([...files, ...Array.from(selectedFiles)]);
+  }
+
+  function selectFiles(event: ChangeEvent<HTMLInputElement>) {
+    addFiles(event.target.files);
     event.target.value = "";
   }
 
-  function dropFile(event: DragEvent<HTMLLabelElement>) {
+  function dropFiles(event: DragEvent<HTMLLabelElement>) {
     event.preventDefault();
     setDragging(false);
-    onChange(event.dataTransfer.files?.[0] || null);
+    addFiles(event.dataTransfer.files);
   }
 
   return (
@@ -30,13 +35,13 @@ function AttachmentDropzone({ file, onChange }: { file: File | null; onChange: (
         onDragEnter={() => setDragging(true)}
         onDragOver={(event) => event.preventDefault()}
         onDragLeave={() => setDragging(false)}
-        onDrop={dropFile}
+        onDrop={dropFiles}
         className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-5 py-7 text-center transition ${dragging ? "border-orange-500 bg-orange-50" : "border-orange-200 bg-orange-50/40 hover:border-orange-400 hover:bg-orange-50"}`}
       >
-        <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx" onChange={selectFile} className="sr-only" />
+        <input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx" onChange={selectFiles} className="sr-only" />
         <span className="text-2xl">📎</span>
         <span className="mt-2 text-sm font-semibold text-slate-700">ลากไฟล์มาวางที่นี่ หรือคลิกเพื่อเลือกไฟล์</span>
-        <span className="mt-1 text-xs text-slate-500">รองรับ PDF, รูปภาพ และ Word</span>
+        <span className="mt-1 text-xs text-slate-500">รองรับ PDF, รูปภาพ และ Word สูงสุด 10 ไฟล์ (ไม่เกิน 10 MB ต่อไฟล์)</span>
       </label>
 
       <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm font-semibold text-sky-700 transition hover:border-sky-300 hover:bg-sky-100 active:scale-[0.99]">
@@ -44,7 +49,7 @@ function AttachmentDropzone({ file, onChange }: { file: File | null; onChange: (
           type="file"
           accept="image/*"
           capture="environment"
-          onChange={selectFile}
+          onChange={selectFiles}
           className="sr-only"
         />
         <span aria-hidden="true" className="text-lg">📷</span>
@@ -52,10 +57,15 @@ function AttachmentDropzone({ file, onChange }: { file: File | null; onChange: (
       </label>
       <p className="text-center text-xs text-slate-400">บนมือถือ ระบบจะเปิดกล้องหลังเพื่อถ่ายรูปเอกสารหรือจุดที่ต้องซ่อม</p>
 
-      {file ? (
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3">
-          <div className="min-w-0"><p className="truncate text-sm font-semibold text-emerald-800">{file.name}</p><p className="mt-0.5 text-xs text-emerald-700">{formatFileSize(file.size)}</p></div>
-          <button type="button" onClick={() => onChange(null)} className="shrink-0 rounded-lg px-2 py-1 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-100">ลบ</button>
+      {files.length ? (
+        <div className="space-y-2">
+          <p className="text-xs font-medium text-slate-500">เลือกแล้ว {files.length} ไฟล์</p>
+          {files.map((file, index) => (
+            <div key={`${file.name}-${file.size}-${file.lastModified}-${index}`} className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3">
+              <div className="min-w-0"><p className="truncate text-sm font-semibold text-emerald-800">{file.name}</p><p className="mt-0.5 text-xs text-emerald-700">{formatFileSize(file.size)}</p></div>
+              <button type="button" onClick={() => onChange(files.filter((_, fileIndex) => fileIndex !== index))} className="shrink-0 rounded-lg px-2 py-1 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-100">ลบ</button>
+            </div>
+          ))}
         </div>
       ) : null}
     </div>
@@ -73,7 +83,7 @@ export default function DriverRepairPage({ params }: { params: Promise<{ token: 
   const [estimatedCost, setEstimatedCost] = useState("");
   const [repairType, setRepairType] = useState("");
   const [description, setDescription] = useState("");
-  const [attachment, setAttachment] = useState<File | null>(null);
+  const [attachments, setAttachments] = useState<File[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
@@ -106,7 +116,7 @@ export default function DriverRepairPage({ params }: { params: Promise<{ token: 
       body.append("estimated_cost", estimatedCost);
       body.append("repair_type", repairType);
       body.append("description", description.trim());
-      if (attachment) body.append("attachment", attachment);
+      attachments.forEach((file) => body.append("attachments", file));
       await apiFetch(`/api/public/repair/${encodeURIComponent(token)}`, { method: "POST", body });
       setSubmitted(true);
     } catch (err) {
@@ -140,7 +150,7 @@ export default function DriverRepairPage({ params }: { params: Promise<{ token: 
                 setEstimatedCost("");
                 setRepairType("");
                 setDescription("");
-                setAttachment(null);
+                setAttachments([]);
               }}
               className="mt-5 rounded-xl bg-orange-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-orange-700"
             >
@@ -196,7 +206,7 @@ export default function DriverRepairPage({ params }: { params: Promise<{ token: 
               </label>
 
               <label className="block text-sm font-semibold text-slate-600">
-                รายละเอียดการซ่อม
+                รายละเอียดการซ่อม / อาการเสีย
                 <textarea
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
@@ -210,7 +220,7 @@ export default function DriverRepairPage({ params }: { params: Promise<{ token: 
               <div className="block text-sm font-semibold text-slate-600">
                 ไฟล์แนบ (ถ้ามี)
                 <div className="mt-2">
-                  <AttachmentDropzone file={attachment} onChange={setAttachment} />
+                  <AttachmentDropzone files={attachments} onChange={setAttachments} />
                 </div>
               </div>
 

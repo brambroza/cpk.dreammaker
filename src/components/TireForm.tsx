@@ -150,15 +150,15 @@ export default function TireForm({
   return (
     <form onSubmit={onSubmit} className="space-y-4">
       <div className="grid gap-4 md:grid-cols-2">
-        {/* <div>
+        <div>
           <AutoCompleteSelect
             label="บริษัท"
-            value={form.tire_company_id}
+            value={form.tire_company_id || ""}
             options={options.companies.map((opt) => ({ id: opt.value, label: opt.label }))}
             placeholder="ไม่ระบุ"
             onChange={(id) => setForm((prev) => ({ ...prev, tire_company_id: id }))}
           />
-        </div> */}
+        </div>
         <div>
           <AutoCompleteSelect
             label="ยี่ห้อยาง"

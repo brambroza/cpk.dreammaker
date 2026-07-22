@@ -1,9 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { apiFetch } from "@/lib/api";
+import { apiBase, apiFetch } from "@/lib/api";
 
 type RepairStatus = "pending" | "approved" | "rejected";
+type RepairAttachment = {
+  url: string;
+  original_name: string;
+  mime_type: string;
+  file_size: number;
+  uploaded_at: string | null;
+};
 type RepairRow = {
   repair_id: number;
   car_id: string;
@@ -17,6 +24,7 @@ type RepairRow = {
   created_at: string | null;
   source: "driver" | "staff";
   attachment_path: string;
+  attachments: RepairAttachment[];
 };
 type RepairsResponse = { items: RepairRow[]; total: number; total_cost: number };
 
@@ -31,10 +39,21 @@ function baht(value: number | null) {
   return value == null ? "—" : value.toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
+function attachmentHref(path: string) {
+  if (!path || path.startsWith("http://") || path.startsWith("https://")) return path;
+  return `${apiBase.replace(/\/$/, "")}/${path.replace(/^\//, "")}`;
+}
+
+function fileSize(value: number) {
+  if (!value) return "";
+  if (value < 1024 * 1024) return `${Math.ceil(value / 1024)} KB`;
+  return `${(value / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 export default function RepairApprovalsPage() {
   const [rows, setRows] = useState<RepairRow[]>([]);
   const [totalCost, setTotalCost] = useState(0);
-  const [status, setStatus] = useState<RepairStatus | "">("pending");
+  const [status, setStatus] = useState<RepairStatus | "">("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [searchInput, setSearchInput] = useState("");
@@ -44,6 +63,7 @@ export default function RepairApprovalsPage() {
 
   const [reviewing, setReviewing] = useState<RepairRow | null>(null);
   const [cost, setCost] = useState("");
+  const [attachments, setAttachments] = useState<File[]>([]);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -77,6 +97,7 @@ export default function RepairApprovalsPage() {
   function openReview(row: RepairRow) {
     setReviewing(row);
     setCost(row.cost != null ? String(row.cost) : "");
+    setAttachments([]);
   }
 
   async function decide(newStatus: RepairStatus) {
@@ -84,9 +105,13 @@ export default function RepairApprovalsPage() {
     setSaving(true);
     setError("");
     try {
+      const body = new FormData();
+      body.append("status", newStatus);
+      if (newStatus === "approved") body.append("cost", cost);
+      attachments.forEach((file) => body.append("attachments", file));
       await apiFetch(`/api/vehicle-maintenance/repairs/${reviewing.repair_id}`, {
         method: "PUT",
-        body: JSON.stringify({ status: newStatus, cost: newStatus === "approved" ? cost : null }),
+        body,
       });
       setReviewing(null);
       await load();
@@ -135,10 +160,10 @@ export default function RepairApprovalsPage() {
         <div className="grid gap-4 p-5 sm:p-6 lg:grid-cols-[160px_170px_170px_1fr_auto] lg:items-end">
           <label className="block text-sm font-semibold text-slate-600">สถานะ
             <select value={status} onChange={(e) => setStatus(e.target.value as RepairStatus | "")} className="mt-2 h-11 w-full rounded-xl border border-orange-100 bg-white px-3 text-sm outline-none focus:ring-4 focus:ring-orange-100">
+              <option value="">ทั้งหมด</option>
               <option value="pending">รอตรวจ</option>
               <option value="approved">อนุมัติแล้ว</option>
               <option value="rejected">ปฏิเสธ</option>
-              <option value="">ทั้งหมด</option>
             </select>
           </label>
           <label className="block text-sm font-semibold text-slate-600">ตั้งแต่วันที่
@@ -204,17 +229,53 @@ export default function RepairApprovalsPage() {
 
       {reviewing ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setReviewing(null)}>
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+          <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
             <h3 className="text-lg font-semibold text-slate-800">ตรวจงานซ่อม — {reviewing.registration}</h3>
             <div className="mt-3 space-y-1 rounded-2xl bg-slate-50 p-4 text-sm text-slate-600">
               <p><span className="font-semibold text-slate-700">รายการ:</span> {reviewing.repair_type || "—"}</p>
               <p><span className="font-semibold text-slate-700">เลขไมล์:</span> {reviewing.mileage != null ? reviewing.mileage.toLocaleString("th-TH") : "—"}</p>
               <p><span className="font-semibold text-slate-700">รายละเอียด:</span> {reviewing.description}</p>
-              {reviewing.attachment_path ? <p><span className="font-semibold text-slate-700">ไฟล์แนบ:</span> มี</p> : null}
+              <p><span className="font-semibold text-slate-700">เลขงานซ่อม:</span> {reviewing.repair_id}</p>
             </div>
+            {reviewing.attachments?.length ? (
+              <div className="mt-4 space-y-2">
+                <p className="text-sm font-semibold text-slate-600">ไฟล์ในงานซ่อมนี้</p>
+                {reviewing.attachments.map((attachment, index) => (
+                  <a key={`${attachment.url}-${index}`} href={attachmentHref(attachment.url)} target="_blank" rel="noreferrer" className="flex items-center justify-between gap-3 rounded-xl border border-sky-100 bg-sky-50 px-3 py-2 text-sm text-sky-700 hover:bg-sky-100">
+                    <span className="min-w-0 truncate font-medium">{attachment.original_name || `ไฟล์แนบ ${index + 1}`}</span>
+                    <span className="shrink-0 text-xs">{fileSize(attachment.file_size) || "เปิด ↗"}</span>
+                  </a>
+                ))}
+              </div>
+            ) : null}
             <label className="mt-4 block text-sm font-semibold text-slate-600">ค่าซ่อม (บาท)
               <input value={cost} onChange={(e) => setCost(e.target.value)} inputMode="decimal" placeholder="เช่น 2700" className="mt-2 h-11 w-full rounded-xl border border-slate-200 px-3 outline-none focus:ring-4 focus:ring-orange-100" />
             </label>
+            <div className="mt-4">
+              <label className="block text-sm font-semibold text-slate-600">เพิ่มไฟล์ในงานซ่อม
+                <input
+                  type="file"
+                  multiple
+                  accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx"
+                  onChange={(event) => {
+                    setAttachments((current) => [...current, ...Array.from(event.target.files || [])]);
+                    event.target.value = "";
+                  }}
+                  className="mt-2 block w-full rounded-xl border border-slate-200 p-2 text-sm font-normal file:mr-3 file:rounded-lg file:border-0 file:bg-orange-100 file:px-3 file:py-2 file:font-semibold file:text-orange-700"
+                />
+              </label>
+              <p className="mt-1 text-xs text-slate-400">รวมไฟล์เดิมสูงสุด 10 ไฟล์ ไม่เกิน 10 MB ต่อไฟล์</p>
+              {attachments.length ? (
+                <div className="mt-2 space-y-2">
+                  {attachments.map((file, index) => (
+                    <div key={`${file.name}-${file.size}-${file.lastModified}-${index}`} className="flex items-center justify-between gap-3 rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
+                      <span className="min-w-0 truncate">{file.name} · {fileSize(file.size)}</span>
+                      <button type="button" onClick={() => setAttachments((current) => current.filter((_, fileIndex) => fileIndex !== index))} className="shrink-0 font-semibold hover:text-rose-600">ลบ</button>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+            </div>
             <div className="mt-5 flex justify-end gap-2">
               <button onClick={() => decide("rejected")} disabled={saving} className="rounded-xl border border-rose-200 px-4 py-2 text-sm font-semibold text-rose-600 transition hover:bg-rose-50 disabled:opacity-50">ปฏิเสธ</button>
               <button onClick={() => decide("approved")} disabled={saving} className="rounded-xl bg-emerald-600 px-5 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50">{saving ? "กำลังบันทึก..." : "อนุมัติ"}</button>

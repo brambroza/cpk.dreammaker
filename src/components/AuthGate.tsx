@@ -13,7 +13,7 @@ const ROUTE_ROLES: Array<[string, string[]]> = [
   ["/vehicle-maintenance", ["R0001", "R0002", "R0003"]],
   ["/repair-approvals", ["R0001", "R0002", "R0003"]],
   ["/cars-new", ["R0001", "R0002", "R0003"]],
-  ["/tires", ["R0001"]],
+  ["/tires", ["R0001", "R0002"]],
   ["/stock", ["R0001"]],
   ["/brand-tires", ["R0001"]],
   ["/brand-cars", ["R0001"]],

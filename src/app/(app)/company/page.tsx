@@ -32,26 +32,74 @@ export default function CompanyPage() {
   const [reloadKeys, setReloadKeys] = useState(0);
   const perPage = 10;
 
+  const [debouncedSearch, setDebouncedSearch] = useState(search);
+
   useEffect(() => {
-    let active = true;
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(search.trim());
+      setPage(1);
+    }, 500);
+
+    return () => window.clearTimeout(timer);
+  }, [search]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    setLoading(true);
+
     apiFetch<PagedResponse<CompanyRow>>(
-      `/api/companies?page=${page}&per_page=${perPage}&search=${encodeURIComponent(search)}`
+      `/api/companies?page=${page}&per_page=${perPage}&search=${encodeURIComponent(
+        debouncedSearch
+      )}`,
+      {
+        signal: controller.signal,
+      }
     )
       .then((data) => {
-        if (!active) return;
+        if (controller.signal.aborted) return;
+
         setRows(data.items);
         setTotal(data.total);
       })
       .catch((err) => {
-        if (active) setError(err instanceof Error ? err.message : "Load companies failed");
+        if (controller.signal.aborted) return;
+
+        setError(
+          err instanceof Error ? err.message : "Load companies failed"
+        );
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       });
+
     return () => {
-      active = false;
+      controller.abort();
     };
-  }, [page, search]);
+  }, [page, perPage, debouncedSearch]);
+
+  /*   useEffect(() => {
+      let active = true;
+      apiFetch<PagedResponse<CompanyRow>>(
+        `/api/companies?page=${page}&per_page=${perPage}&search=${encodeURIComponent(search)}`
+      )
+        .then((data) => {
+          if (!active) return;
+          setRows(data.items);
+          setTotal(data.total);
+        })
+        .catch((err) => {
+          if (active) setError(err instanceof Error ? err.message : "Load companies failed");
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+      return () => {
+        active = false;
+      };
+    }, [page, search]); */
 
   const totalPages = useMemo(() => Math.ceil(total / perPage), [total]);
 

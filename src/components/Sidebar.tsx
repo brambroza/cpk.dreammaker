@@ -47,8 +47,8 @@ const navSections: NavSection[] = [
   },
   {
     label: "Data",
-    roles: ["R0001"],
-    items: [{ label: "ข้อมูลยาง", href: "/tires", icon: "🛞" }],
+    roles: SALES_ROLES,
+    items: [{ label: "ข้อมูลยาง", href: "/tires", icon: "🛞", roles: SALES_ROLES }],
   },
   {
     label: "การจัดการ",

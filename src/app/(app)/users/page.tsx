@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { apiFetch } from "@/lib/api";
 import Pagination from "@/components/Pagination";
 import Drawer from "@/components/Drawer";
@@ -10,6 +10,9 @@ type UserRow = {
   id: string;
   username: string;
   name: string;
+  role: string;
+  role_name: string;
+  company_name: string;
   status: string;
   phone: string;
 };
@@ -25,7 +28,8 @@ export default function UsersPage() {
   const [rows, setRows] = useState<UserRow[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
-  const [search, setSearch] = useState("");
+  const [searchInput, setSearchInput] = useState("");
+  const search = useDeferredValue(searchInput.trim());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [formOpen, setFormOpen] = useState(false);
@@ -96,10 +100,13 @@ export default function UsersPage() {
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-blue-50 px-5 py-4">
           <h2 className="text-sm font-semibold text-slate-700">รายการผู้ใช้งาน</h2>
           <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="ค้นหา..."
-            className="w-full max-w-xs rounded-xl border border-blue-100 bg-slate-50 px-3 py-2 text-sm focus:outline-none focus:ring-4 focus:ring-blue-100"
+            value={searchInput}
+            onChange={(e) => {
+              setSearchInput(e.target.value);
+              setPage(1);
+            }}
+            placeholder="ค้นหารหัสผู้ใช้ บริษัท หรือเบอร์โทร"
+            className="w-full max-w-md rounded-xl border border-blue-100 bg-slate-50 px-3 py-2 text-sm focus:outline-none focus:ring-4 focus:ring-blue-100"
           />
         </div>
         {error && (
@@ -115,6 +122,8 @@ export default function UsersPage() {
                 <th className="px-5 py-3 text-left font-semibold">No.</th>
                 <th className="px-5 py-3 text-left font-semibold">รหัสผู้ใช้งาน</th>
                 <th className="px-5 py-3 text-left font-semibold">ชื่อ</th>
+                <th className="px-5 py-3 text-left font-semibold">บริษัทลูกค้า</th>
+                <th className="px-5 py-3 text-left font-semibold">Role</th>
                 <th className="px-5 py-3 text-left font-semibold">สถานะ</th>
                 <th className="px-5 py-3 text-left font-semibold">เบอร์โทร</th>
                 <th className="px-5 py-3 text-left font-semibold">Actions</th>
@@ -123,13 +132,13 @@ export default function UsersPage() {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="px-5 py-6 text-center text-slate-500">
+                  <td colSpan={8} className="px-5 py-6 text-center text-slate-500">
                     Loading...
                   </td>
                 </tr>
               ) : rows.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-5 py-6 text-center text-slate-500">
+                  <td colSpan={8} className="px-5 py-6 text-center text-slate-500">
                     ไม่พบข้อมูล
                   </td>
                 </tr>
@@ -139,6 +148,12 @@ export default function UsersPage() {
                     <td className="px-5 py-3">{(page - 1) * perPage + idx + 1}</td>
                     <td className="px-5 py-3">{row.username}</td>
                     <td className="px-5 py-3">{row.name}</td>
+                    <td className="px-5 py-3 text-slate-600">{row.company_name || "—"}</td>
+                    <td className="px-5 py-3">
+                      <span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-700" title={row.role}>
+                        {row.role_name || row.role || "—"}
+                      </span>
+                    </td>
                     <td className="px-5 py-3">
                       <span className={`rounded-full px-3 py-1 text-xs font-semibold ${row.status === "Active" ? "bg-green-100 text-green-700" : "bg-slate-100 text-slate-500"}`}>
                         {row.status}

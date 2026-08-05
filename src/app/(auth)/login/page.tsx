@@ -8,6 +8,7 @@ export default function LoginPage() {
   const router = useRouter();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -136,11 +137,40 @@ export default function LoginPage() {
                   <input
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    type="password"
+                    type={showPassword ? "text" : "password"}
                     className="w-full bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400"
                     placeholder="กรอกรหัสผ่าน"
                     required
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? "ซ่อนรหัสผ่าน" : "แสดงรหัสผ่าน"}
+                    aria-pressed={showPassword}
+                    title={showPassword ? "ซ่อนรหัสผ่าน" : "แสดงรหัสผ่าน"}
+                    className="shrink-0 rounded-lg p-1 text-slate-400 transition hover:text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+                  >
+                    {showPassword ? (
+                      <svg
+                        aria-hidden="true"
+                        className="h-4 w-4"
+                        viewBox="0 0 20 20"
+                        fill="currentColor"
+                      >
+                        <path d="M3.28 2.22a.75.75 0 1 0-1.06 1.06l14.5 14.5a.75.75 0 1 0 1.06-1.06l-2.3-2.3A9.8 9.8 0 0 0 18.6 10.4a1.1 1.1 0 0 0 0-.8C17.3 6.4 13.9 4.2 10 4.2c-1.32 0-2.57.25-3.71.7L3.28 2.22Zm5.1 5.1 3.3 3.3a2.5 2.5 0 0 0-3.3-3.3Z" />
+                        <path d="M12.63 14.75 9.9 12.02a2.5 2.5 0 0 1-1.92-1.92L4.63 6.75A9.77 9.77 0 0 0 1.4 9.6a1.1 1.1 0 0 0 0 .8c1.3 3.2 4.7 5.4 8.6 5.4.92 0 1.8-.12 2.63-.35v-.7Z" />
+                      </svg>
+                    ) : (
+                      <svg
+                        aria-hidden="true"
+                        className="h-4 w-4"
+                        viewBox="0 0 20 20"
+                        fill="currentColor"
+                      >
+                        <path d="M10 4.2c-3.9 0-7.3 2.2-8.6 5.4a1.1 1.1 0 0 0 0 .8c1.3 3.2 4.7 5.4 8.6 5.4s7.3-2.2 8.6-5.4a1.1 1.1 0 0 0 0-.8C17.3 6.4 13.9 4.2 10 4.2Zm0 9a3 3 0 1 1 0-6 3 3 0 0 1 0 6Z" />
+                      </svg>
+                    )}
+                  </button>
                 </div>
               </div>
               <div className="flex flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">

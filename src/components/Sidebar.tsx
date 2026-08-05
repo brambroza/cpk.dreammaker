@@ -32,7 +32,10 @@ const navSections: NavSection[] = [
   {
     label: "จัดการผู้ใช้งาน",
     roles: ADMIN_ROLES,
-    items: [{ label: "ข้อมูลผู้ใช้งาน", href: "/users", icon: "👥" }],
+    items: [
+      { label: "ข้อมูลผู้ใช้งาน", href: "/users", icon: "👥" },
+      { label: "สิทธิ์ลูกค้า", href: "/customer-access", icon: "🔑", roles: ["R0001", "R0003"] },
+    ],
   },
   {
     label: "จัดการบริษัท",

@@ -8,6 +8,7 @@ import { useStoredUser } from "@/lib/useStoredUser";
 const ALL_ROLES = ["R0001", "R0002", "R0003", "R0004"];
 const ROUTE_ROLES: Array<[string, string[]]> = [
   ["/users", ["R0001", "R0003"]],
+  ["/customer-access", ["R0001", "R0003"]],
   ["/company", ["R0001", "R0002"]],
   ["/sales-tracking", ["R0001", "R0002"]],
   ["/vehicle-maintenance", ["R0001", "R0002", "R0003"]],

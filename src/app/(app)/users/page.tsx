@@ -48,7 +48,9 @@ export default function UsersPage() {
         setRows(data.items);
         setTotal(data.total);
       })
-      .catch((err) => setError(err instanceof Error ? err.message : "Load users failed"))
+      .catch((err) => {
+        console.log("error" , err);
+        setError(err instanceof Error ? err.message : "Load users failed");})
       .finally(() => setLoading(false));
   }, [page, search]);
 
@@ -149,9 +151,13 @@ export default function UsersPage() {
                     <td className="px-5 py-3">{row.username}</td>
                     <td className="px-5 py-3">{row.name}</td>
                     <td className="px-5 py-3 text-slate-600">{row.company_name || "—"}</td>
-                    <td className="px-5 py-3">
-                      <span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-700" title={row.role}>
-                        {row.role_name || row.role || "—"}
+                    <td className="whitespace-nowrap px-5 py-3 align-middle">
+                      <span
+                        className="inline-flex max-w-[12rem] items-center gap-1.5 rounded-full border border-blue-200/70 bg-blue-50 px-2.5 py-1 text-xs font-semibold leading-5 text-blue-700"
+                        title={row.role_name ? `${row.role_name} (${row.role})` : row.role}
+                      >
+                        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-blue-500" aria-hidden="true" />
+                        <span className="truncate">{row.role_name || row.role || "—"}</span>
                       </span>
                     </td>
                     <td className="px-5 py-3">

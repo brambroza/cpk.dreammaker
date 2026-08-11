@@ -43,7 +43,7 @@ type ParsedPosition = {
     axle: number;
     side: "left" | "right";
     slot: "single" | "inner" | "outer";
-    code: string;
+    displayOrder: string;
 };
 
 type TireView = {
@@ -69,6 +69,9 @@ const GREEN: [number, number, number] = [22, 163, 74];
 const AMBER: [number, number, number] = [217, 119, 6];
 const RED: [number, number, number] = [220, 38, 38];
 const GREY: [number, number, number] = [148, 163, 184];
+const WHITE: [number, number, number] = [255, 255, 255];
+const PALE_BLUE: [number, number, number] = [186, 205, 232];
+const SOFT_BLUE: [number, number, number] = [203, 220, 239];
 
 // ------------------------------------------------------------------ http ---
 
@@ -282,8 +285,8 @@ function num(v: unknown, fallback = 0): number {
     return Number.isFinite(n) ? n : fallback;
 }
 
-/** อ่านตำแหน่งล้อจาก label ไทย -> เพลา/ฝั่ง/นอก-ใน + โค้ดย่อ (L1, R2O, ...) */
-function parsePosition(label: string, index: number): ParsedPosition {
+/** อ่านตำแหน่งล้อจาก label ไทย -> เพลา/ฝั่ง/นอก-ใน + เลขลำดับสำหรับแสดงผล */
+function parsePosition(label: string, index: number, displayOrder: string): ParsedPosition {
     const text = String(label ?? "");
     const axleMatch = text.match(/(\d+)/);
     const axle = axleMatch ? Number(axleMatch[1]) : Math.floor(index / 2) + 1;
@@ -294,9 +297,7 @@ function parsePosition(label: string, index: number): ParsedPosition {
             ? "outer"
             : "single";
 
-    const sideCode = side === "left" ? "L" : "R";
-    const slotCode = slot === "inner" ? "I" : slot === "outer" ? "O" : "";
-    return { axle, side, slot, code: `${sideCode}${axle}${slotCode}` };
+    return { axle, side, slot, displayOrder };
 }
 
 /** ประเมินสถานะยางจากดอกยางคงเหลือเทียบดอกยางใหม่ */
@@ -340,13 +341,13 @@ function buildRecommendations(
     if (replace.length) {
         items.push({
             color: RED,
-            text: `ควรเปลี่ยนยาง ${replace.length} เส้น (${replace.map((t) => t.pos.code).join(", ")}) ดอกยางเหลือน้อย`,
+            text: `ควรเปลี่ยนยาง ${replace.length} เส้น (${replace.map((t) => t.pos.displayOrder).join(", ")}) ดอกยางเหลือน้อย`,
         });
     }
     if (watch.length) {
         items.push({
             color: AMBER,
-            text: `เฝ้าระวัง ${watch.length} เส้น (${watch.map((t) => t.pos.code).join(", ")}) ดอกยางลดเร็วกว่าเส้นอื่น`,
+            text: `เฝ้าระวัง ${watch.length} เส้น (${watch.map((t) => t.pos.displayOrder).join(", ")}) ดอกยางลดเร็วกว่าเส้นอื่น`,
         });
     }
     if (!replace.length && !watch.length) {
@@ -361,7 +362,7 @@ function buildRecommendations(
         if (offset.length) {
             items.push({
                 color: AMBER,
-                text: `แรงดันลมผิดปกติ ${offset.map((t) => `${t.pos.code} (${t.psi})`).join(", ")} ควรเติม/ปล่อยลมให้ได้ราว ${median} PSI`,
+                text: `แรงดันลมผิดปกติ ${offset.map((t) => `${t.pos.displayOrder} (${t.psi})`).join(", ")} ควรเติม/ปล่อยลมให้ได้ราว ${median} PSI`,
             });
         } else {
             items.push({ color: GREEN, text: "แรงดันลมยางทุกเส้นอยู่ในเกณฑ์ใกล้เคียงกัน" });
@@ -433,21 +434,29 @@ function drawStatCard(
     h: number,
     label: string,
     value: string,
-    unit: string
+    unit: string,
+    opts: { variant?: "light" | "dark" } = {}
 ) {
-    panel(doc, x, y, w, h, { fill: [255, 255, 255], stroke: LINE });
+    const dark = opts.variant === "dark";
+    panel(doc, x, y, w, h, {
+        fill: dark ? NAVY : WHITE,
+        stroke: dark ? BLUE : LINE,
+        lineWidth: dark ? 0.45 : 0.3,
+    });
 
-    doc.setFontSize(7.5);
-    doc.setTextColor(...MUTED);
-    drawThaiCenter(doc, label, x + w / 2, y + 8);
+    const compact = h < 25;
 
-    doc.setFontSize(15);
-    doc.setTextColor(...NAVY);
-    drawThaiCenter(doc, value, x + w / 2, y + h / 2 + 5.5, { bold: true });
+    doc.setFontSize(compact ? 6.4 : 7.5);
+    doc.setTextColor(...(dark ? PALE_BLUE : MUTED));
+    drawThaiCenter(doc, label, x + w / 2, compact ? y + 4.8 : y + 8);
 
-    doc.setFontSize(7);
-    doc.setTextColor(...MUTED);
-    drawThaiCenter(doc, unit, x + w / 2, y + h - 4);
+    doc.setFontSize(compact ? 10.5 : 15);
+    doc.setTextColor(...(dark ? WHITE : NAVY));
+    drawThaiCenter(doc, value, x + w / 2, compact ? y + 11.8 : y + h / 2 + 5.5, { bold: true });
+
+    doc.setFontSize(compact ? 5.7 : 7);
+    doc.setTextColor(...(dark ? SOFT_BLUE : MUTED));
+    drawThaiCenter(doc, unit, x + w / 2, compact ? y + h - 2.2 : y + h - 4);
 }
 
 /** ผังตำแหน่งยาง: รูปรถมุมบน + กล่องค่าซ้าย/ขวา */
@@ -485,8 +494,8 @@ function drawTireLayout(
     right.sort(sortFn);
 
     const perSide = Math.max(left.length, right.length, 1);
-    const codeW = 9;              // ป้ายรหัสตำแหน่งวางนอกกล่อง กันทับตัวเลข
-    const boxW = Math.min(30, (w - imgW) / 2 - codeW - 8);
+    const orderW = 9;             // ป้ายเลขลำดับวางนอกกล่อง กันทับตัวเลข
+    const boxW = Math.min(30, (w - imgW) / 2 - orderW - 8);
     const slotH = spanH / perSide;
     const compact = slotH < 9;
     const boxH = Math.min(slotH - 2, compact ? 6.5 : 10);
@@ -504,11 +513,11 @@ function drawTireLayout(
 
         // ป้ายรหัสตำแหน่ง (อยู่ด้านนอกของกล่อง)
         doc.setFillColor(...NAVY);
-        const codeX = side === "left" ? bx - codeW - 1.5 : bx + boxW + 1.5;
-        doc.roundedRect(codeX, midY - 2.2, codeW, 4.4, 0.8, 0.8, "F");
+        const orderX = side === "left" ? bx - orderW - 1.5 : bx + boxW + 1.5;
+        doc.roundedRect(orderX, midY - 2.2, orderW, 4.4, 0.8, 0.8, "F");
         doc.setFontSize(6);
         doc.setTextColor(255, 255, 255);
-        drawThaiCenter(doc, t.pos.code, codeX + codeW / 2, midY + 1.5, { bold: true });
+        drawThaiCenter(doc, t.pos.displayOrder, orderX + orderW / 2, midY + 1.5, { bold: true });
 
         doc.setTextColor(...TEXT);
         if (compact) {
@@ -532,9 +541,9 @@ function drawTireLayout(
         doc.circle(bx + boxW - 2.4, by + boxH - 2.2, 1.1, "F");
     };
 
-    left.forEach((t, i) => drawBox(t, x + 4 + codeW + 1.5, innerTop + 2 + i * slotH, "left"));
+    left.forEach((t, i) => drawBox(t, x + 4 + orderW + 1.5, innerTop + 2 + i * slotH, "left"));
     right.forEach((t, i) =>
-        drawBox(t, x + w - 4 - codeW - 1.5 - boxW, innerTop + 2 + i * slotH, "right")
+        drawBox(t, x + w - 4 - orderW - 1.5 - boxW, innerTop + 2 + i * slotH, "right")
     );
 }
 
@@ -720,9 +729,10 @@ export function renderCarReportDoc(report: ReportData, assets: ReportAssets): js
             const treadNew = num(t.tread_new);
             const treadUsed = num(t.tread_used);
             const usedRatio = usedAvg > 0 ? treadUsed / usedAvg : 0;
+            const displayOrder = String(t.index ?? "").trim() || String(i + 1);
             return {
                 raw: t,
-                pos: parsePosition(t.position ?? "", i),
+                pos: parsePosition(t.position ?? "", i, displayOrder),
                 depth,
                 treadNew,
                 treadUsed,
@@ -797,20 +807,28 @@ export function renderCarReportDoc(report: ReportData, assets: ReportAssets): js
             drawThaiText(doc, clipThai(doc, String(value ?? "-"), maxValueW), valueX, ry, { bold: true });
         });
 
-        // การ์ดสรุป 4 ใบ
+        // การ์ดสรุป 6 ใบ: แถวแรกเรียงเลขไมล์ครั้งแรก -> ล่าสุด -> ระยะที่ใช้ไป
         const cardsX = M + infoW + 4;
         const cardsW = pageW - M - cardsX;
         const gap = 2.5;
-        const cardW = (cardsW - gap * 3) / 4;
+        const cardW = (cardsW - gap * 2) / 3;
+        const cardH = (bandAH - gap) / 2;
+        const cardStepX = cardW + gap;
+        const secondRowY = bandAY + cardH + gap;
 
-        drawStatCard(doc, cardsX, bandAY, cardW, bandAH, "เลขไมล์ล่าสุด",
-            formatThaiCurrency(summary.last_mile ?? 0, { showSymbol: false, decimals: 0 }), "km");
-        drawStatCard(doc, cardsX + (cardW + gap), bandAY, cardW, bandAH, "จำนวนยางทั้งหมด",
+        drawStatCard(doc, cardsX, bandAY, cardW, cardH, "เลขไมล์ครั้งแรก",
+            formatThaiCurrency(summary.start_mile, { showSymbol: false, decimals: 0 }), "km");
+        drawStatCard(doc, cardsX + cardStepX, bandAY, cardW, cardH, "เลขไมล์ล่าสุด",
+            formatThaiCurrency(summary.last_mile, { showSymbol: false, decimals: 0 }), "km");
+        drawStatCard(doc, cardsX + cardStepX * 2, bandAY, cardW, cardH, "เลขไมล์ที่ใช้ไป",
+            formatThaiCurrency(summary.distance_used, { showSymbol: false, decimals: 0 }), "km", { variant: "dark" });
+        drawStatCard(doc, cardsX, secondRowY, cardW, cardH, "จำนวนยางทั้งหมด",
             String(tires.length), "เส้น");
-        drawStatCard(doc, cardsX + (cardW + gap) * 2, bandAY, cardW, bandAH, "CPK เฉลี่ย (ปัจจุบัน)",
-            avgCpk ? avgCpk.toFixed(2) : "-", "บาท / กม.");
-        drawStatCard(doc, cardsX + (cardW + gap) * 3, bandAY, cardW, bandAH, "อายุยางคาดการณ์",
-            avgPredict ? formatThaiCurrency(avgPredict, { showSymbol: false, decimals: 0 }) : "-", "km (โดยประมาณ)");
+        drawStatCard(doc, cardsX + cardStepX, secondRowY, cardW, cardH, "CPK เฉลี่ย (ปัจจุบัน)",
+            avgCpk ? avgCpk.toFixed(2) : "-", "บาท / กม.", { variant: "dark" });
+        drawStatCard(doc, cardsX + cardStepX * 2, secondRowY, cardW, cardH, "อายุยางคาดการณ์",
+            avgPredict ? formatThaiCurrency(avgPredict, { showSymbol: false, decimals: 0 }) : "-", "km (โดยประมาณ)",
+            { variant: "dark" });
 
         // --- band B: ผังยาง + คำแนะนำ (ซ้าย) / ตาราง + กราฟ (ขวา) ---
         const bandBY = bandAH + bandAY + 3;   // 69
@@ -868,7 +886,7 @@ export function renderCarReportDoc(report: ReportData, assets: ReportAssets): js
         ]];
 
         const body = tires.map((t) => ([
-            t.pos.code,
+            t.pos.displayOrder,
             t.raw.brand_name || "-",
             t.raw.serial || "-",
             t.raw.tire_size || "-",

@@ -128,6 +128,7 @@ export default function TiresPage() {
                 <th className="px-5 py-3 text-left font-semibold">ขนาด</th>
                 <th className="px-5 py-3 text-left font-semibold">รหัส</th>
                 <th className="px-5 py-3 text-left font-semibold">รุ่น</th>
+                <th className="px-5 py-3 text-left font-semibold">บริษัท</th>
                 <th className="px-5 py-3 text-left font-semibold">คงเหลือ</th>
                 <th className="px-5 py-3 text-left font-semibold">Actions</th>
               </tr>
@@ -135,13 +136,13 @@ export default function TiresPage() {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="px-5 py-6 text-center text-slate-500">
+                  <td colSpan={8} className="px-5 py-6 text-center text-slate-500">
                     Loading...
                   </td>
                 </tr>
               ) : rows.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-5 py-6 text-center text-slate-500">
+                  <td colSpan={8} className="px-5 py-6 text-center text-slate-500">
                     ไม่พบข้อมูล
                   </td>
                 </tr>
@@ -153,6 +154,7 @@ export default function TiresPage() {
                     <td className="px-5 py-3">{row.size_name}</td>
                     <td className="px-5 py-3">{row.identity}</td>
                     <td className="px-5 py-3">{row.generation}</td>
+                    <td className="px-5 py-3">{row.company_name || "ทุกบริษัท"}</td>
                     <td className="px-5 py-3">{row.stock_amount}</td>
                     <td className="px-5 py-3">
                       <div className="flex gap-2">

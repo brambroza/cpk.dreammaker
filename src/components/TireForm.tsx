@@ -44,7 +44,7 @@ export default function TireForm({
     tire_size: "",
     tire_identity: "",
     tire_dive: "",
-    tire_price: "",
+    tire_price: "0",
     tire_generation: "",
     tire_company_id: "",
   });
@@ -67,14 +67,9 @@ export default function TireForm({
   const [error, setError] = useState("");
 
   useEffect(() => {
-    apiFetch<TireOptions>("/api/tires/options").then((data) => {
-      setOptions(data);
-      if (!tireId && data.companies.length === 1) {
-        setForm((prev) => ({ ...prev, tire_company_id: data.companies[0].value }));
-        setSelectedCompanyIds([data.companies[0].value]);
-      }
-    });
-  }, [tireId]);
+    // ไม่เลือกบริษัทให้อัตโนมัติ — ค่าเริ่มต้นคือยางของกลาง (ใช้ได้ทุกบริษัท)
+    apiFetch<TireOptions>("/api/tires/options").then(setOptions);
+  }, []);
 
   useEffect(() => {
     if (!tireId) return;
@@ -117,8 +112,12 @@ export default function TireForm({
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
-    if (options.companies.length > 0 && selectedCompanyIds.length === 0) {
-      setError("กรุณาเลือกบริษัทอย่างน้อย 1 บริษัท");
+    if (!form.tire_brand) {
+      setError("กรุณาเลือกยี่ห้อยาง");
+      return;
+    }
+    if (!form.tire_size) {
+      setError("กรุณาเลือกขนาดยาง");
       return;
     }
     setLoading(true);
@@ -128,8 +127,8 @@ export default function TireForm({
       body.append("tire_size", form.tire_size);
       body.append("tire_identity", form.tire_identity);
       body.append("tire_dive", form.tire_dive);
-      body.append("tire_price", form.tire_price);
-      body.append("tire_generation", form.tire_generation);
+      body.append("tire_price", String(form.tire_price ?? "").trim() || "0");
+      body.append("tire_generation", form.tire_generation ?? "");
       body.append("tire_company_ids", selectedCompanyIds.join(","));
       // แถวเดิมคงบริษัทเดิมถ้ายังถูกเลือก ไม่งั้นใช้บริษัทแรกที่เลือก
       const primaryCompanyId =
@@ -170,14 +169,14 @@ export default function TireForm({
   return (
     <form onSubmit={onSubmit} className="space-y-4">
       <AutoCompleteMultiSelect
-        label="บริษัท"
+        label="บริษัท (ไม่บังคับ)"
         values={selectedCompanyIds}
         options={options.companies.map((opt) => ({ id: opt.value, label: opt.label }))}
         placeholder="พิมพ์ชื่อบริษัทเพื่อค้นหา..."
         hint={
           isCreateMode
-            ? "ยางใหม่จะถูกสร้างให้ทุกบริษัทที่เลือก (แยกรายการต่อบริษัท)"
-            : "บริษัทที่เลือกเพิ่มจะได้รับสำเนายางรุ่นนี้ (บริษัทที่เอาออกจะไม่ถูกลบ)"
+            ? "ไม่เลือกบริษัท = ใช้ได้ทุกบริษัท · ถ้าเลือก ยางจะถูกสร้างแยกรายการต่อบริษัท"
+            : "ไม่เลือกบริษัท = ใช้ได้ทุกบริษัท · บริษัทที่เลือกเพิ่มจะได้รับสำเนายางรุ่นนี้ (บริษัทที่เอาออกจะไม่ถูกลบ)"
         }
         onChange={setSelectedCompanyIds}
       />
@@ -228,20 +227,18 @@ export default function TireForm({
           <label className="text-sm font-semibold text-slate-600">ราคา</label>
           <input
             name="tire_price"
-            value={form.tire_price}
+            value={form.tire_price ?? ""}
             onChange={onChange}
             className="mt-2 w-full rounded-xl border border-blue-100 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-4 focus:ring-blue-100"
-            required
           />
         </div>
         <div>
           <label className="text-sm font-semibold text-slate-600">รุ่น</label>
           <input
             name="tire_generation"
-            value={form.tire_generation}
+            value={form.tire_generation ?? ""}
             onChange={onChange}
             className="mt-2 w-full rounded-xl border border-blue-100 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-4 focus:ring-blue-100"
-            required
           />
         </div>
       </div>
